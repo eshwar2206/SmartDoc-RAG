@@ -15,22 +15,51 @@
 ## ⚡ Architecture Flow
 
 ```mermaid
-graph TD
-    A[Raw PDF Document] --> B[Recursive Character Chunking<br/>500 chars / 50 overlap]
-    B --> C[Embedding Model<br/>all-MiniLM-L6-v2]
-    C --> D[(In-Memory FAISS Vector Index)]
-    E[User Query] --> F[Top-k Similarity Search]
+flowchart TD
+    A["Raw PDF Document"] --> B["Recursive Character Chunking (500 chars / 50 overlap)"]
+    B --> C["Embedding Model (all-MiniLM-L6-v2)"]
+    C --> D["In-Memory FAISS Vector Index"]
+    E["User Query"] --> F["Top-k Similarity Search"]
     D --> F
-    F --> G{Distance Guardrail<br/>Score &le; 1.6?}
-    G -- Yes / Relevant --> H[Grounded Prompt + Page Citations]
-    G -- No / Out of Scope --> I[Fallback: Out-of-Domain Refusal]
-    H --> J[Groq LLaMA 3.3 70B Versatile]
-    J --> K[Streamlit UI Chat Response]
+    F --> G{"Distance Guardrail Score <= 1.6?"}
+    G -- Yes / Relevant --> H["Grounded Prompt + Page Citations"]
+    G -- No / Out of Scope --> I["Fallback: Out-of-Domain Refusal"]
+    H --> J["Groq LLaMA 3.3 70B Versatile"]
+    J --> K["Streamlit UI Response"]
     I --> K
-🚀 Key FeaturesZero-Hallucination Guardrail: Implements vector distance thresholding ($\le 1.6$). Queries outside the semantic scope of the uploaded document trigger an automatic fallback refusal rather than generating hallucinations.Deterministic Source Attribution: Retains metadata across all splits, ensuring the model cites exact page numbers ([Page X]) for every factual claim.Low Latency Pipeline: Employs local CPU-based embedding generation (all-MiniLM-L6-v2) and Groq LPUs for sub-second inference.Full-Featured Interface: Built with Streamlit for drag-and-drop document ingestion, instant vectorization, and interactive multi-turn question answering.🛠️ Tech StackComponentTechnologyPurposeLanguagePython 3.10+Core pipeline developmentOrchestrationLangChainRAG pipeline coordination & prompt templatesEmbeddingsHugging Face (all-MiniLM-L6-v2)Lightweight 384-dimensional local dense representationsVector DatabaseFAISS (CPU)In-memory similarity searchLLM InferenceGroq (llama-3.3-70b-versatile)Fast grounded reasoning and synthesisUser InterfaceStreamlitWeb application and session state management📂 Repository StructurePlaintextSmartDoc-RAG/
+```
+
+---
+
+## 🚀 Key Features
+
+* **Zero-Hallucination Guardrail:** Implements vector distance thresholding (score <= 1.6). Queries outside the semantic distribution of the uploaded document trigger an automatic fallback refusal rather than generating hallucinations.
+* **Deterministic Source Attribution:** Retains metadata across all splits, ensuring the model cites exact page numbers (`[Page X]`) for every factual claim.
+* **Low Latency Pipeline:** Employs local CPU-based embedding generation (`all-MiniLM-L6-v2`) and Groq's LPUs for sub-second LLM reasoning.
+* **Full-Featured Interface:** Built with Streamlit for drag-and-drop document ingestion, instant vectorization, and interactive multi-turn question answering.
+
+---
+
+## 🛠️ Tech Stack
+
+| Component | Technology | Description |
+| :--- | :--- | :--- |
+| **Language** | Python 3.10+ | Core development environment |
+| **Orchestration** | LangChain | RAG pipeline coordination & prompt templates |
+| **Embeddings** | Hugging Face (`all-MiniLM-L6-v2`) | Lightweight 384-dimensional dense representations |
+| **Vector DB** | FAISS (CPU) | High-performance local similarity search |
+| **LLM Inference** | Groq (`llama-3.3-70b-versatile`) | Fast grounded reasoning and synthesis |
+| **Web Interface** | Streamlit | Responsive dashboard & session state management |
+
+---
+
+## 📂 Repository Structure
+
+```text
+SmartDoc-RAG/
 ├── app.py                 # Streamlit web application & UI logic
 ├── requirements.txt       # Project dependencies
-├── .env                   # Local API keys (ignored by git)
+├── .env                   # Local API keys (git-ignored)
 ├── src/
 │   ├── __init__.py
 │   ├── ingestion.py       # PDF extraction & semantic text splitting
@@ -40,26 +69,56 @@ graph TD
 ├── test_vectorstore.py    # Test script for embedding search & distance scoring
 ├── test_rag.py            # Test script for end-to-end RAG verification
 └── README.md
-💻 Local Setup & Installation1. Clone the RepositoryBashgit clone [https://github.com/eshwar2206/SmartDoc-RAG.git](https://github.com/eshwar2206/SmartDoc-RAG.git)
+```
+
+---
+
+## 💻 Local Setup & Installation
+
+### 1. Clone the Repository
+```bash
+git clone [https://github.com/eshwar2206/SmartDoc-RAG.git](https://github.com/eshwar2206/SmartDoc-RAG.git)
 cd SmartDoc-RAG
-2. Create and Activate Virtual EnvironmentBash# Windows (PowerShell)
+```
+
+### 2. Create and Activate Virtual Environment
+```bash
+# Windows (PowerShell)
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 
 # Linux / macOS
 python3 -m venv venv
 source venv/bin/activate
-3. Install DependenciesBashpip install -r requirements.txt
-4. Configure API KeyCreate a .env file in the root directory:Code snippetGROQ_API_KEY=gsk_your_groq_api_key_here
-5. Run the ApplicationBashstreamlit run app.py
-📊 Guardrail Verification & EvaluationScenarioInput Query TypeEngine BehaviorOutputIn-Domain QueryFact present in textRetrieves top chunks ($\le 1.6$), synthesizes contextExact answer with [Page X] citationsOut-of-Domain QueryCompletely unrelated questionDistance cutoff fails ($> 1.6$)Refusal: "Query is outside document scope"Missing DetailUnstated detail within topicRetrieves context, triggers prompt guardrail"Unable to find information in document"📜 LicenseDistributed under the MIT License.
+```
+
+### 3. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure API Key
+Create a `.env` file in the root directory:
+```env
+GROQ_API_KEY=gsk_your_groq_api_key_here
+```
+
+### 5. Launch Application
+```bash
+streamlit run app.py
+```
+
 ---
 
-### How to update it on GitHub
+## 📊 Evaluation & Guardrail Verification
 
-Run these commands in your VS Code terminal:
+| Scenario | Input Query Type | Engine Behavior | Output |
+| :--- | :--- | :--- | :--- |
+| **In-Domain Query** | Fact present in text | Retrieves top chunks (score <= 1.6), synthesizes context | Exact answer with `[Page X]` citations |
+| **Out-of-Domain Query** | Completely unrelated question | Distance cutoff fails (score > 1.6) | Refusal: *"Query is outside document scope"* |
+| **Ambiguous / Borderline** | Missing detail within topic | Retrieves context, triggers prompt guardrail | *"Unable to find information in document"* |
 
-```bash
-git add README.md
-git commit -m "fix: format README with native Mermaid diagram and tables"
-git push origin main
+---
+
+## 📜 License
+Distributed under the MIT License.

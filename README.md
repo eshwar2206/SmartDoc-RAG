@@ -1,4 +1,4 @@
-Here is the complete, professional README.md for your GitHub repository. Create a file named README.md in your project root, paste the content below, and commit it to GitHub.Markdown# 📄 SmartDoc-RAG: Grounded Document Intelligence
+# 📄 SmartDoc-RAG: Grounded Document Intelligence
 
 [![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://smartdoc-rag-eshwar.streamlit.app/)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
